@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>USDT Miner</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="app-container">
+        <!-- Main Dashboard -->
+        <div id="dashboard" class="page active">
+            <div class="header">
+                <h1 id="username-display">Welcome!</h1>
+                <p>Your Balance:</p>
+                <h2 id="balance-display">0 💎</h2>
+                <p>(1 💎 = 0.01 USDT)</p>
+            </div>
+            <div class="mining-section">
+                <button id="mine-button">TAP TO MINE</button>
+            </div>
+            <div class="daily-bonus">
+                <button id="daily-bonus-button">Claim Daily Bonus (+50 💎)</button>
+            </div>
+        </div>
+
+        <!-- Referral Page -->
+        <div id="referral-page" class="page">
+            <h2>Your Referral Link</h2>
+            <p>Invite friends and earn 2 💎 for each referral!</p>
+            <input type="text" id="referral-link" readonly>
+            <button id="copy-link-button">Copy Link</button>
+            <p>Your Referrals: <strong id="referral-count">0</strong></p>
+        </div>
+
+        <!-- Withdraw Page -->
+        <div id="withdraw-page" class="page">
+            <h2>Withdraw Diamonds</h2>
+            <form id="withdraw-form">
+                <label for="usdt-address">USDT TRC20 Address:</label>
+                <input type="text" id="usdt-address" required>
+                <label for="withdraw-amount">Amount (💎):</label>
+                <input type="number" id="withdraw-amount" required>
+                <button type="submit">Submit Request</button>
+            </form>
+        </div>
+
+        <!-- Leaderboard Page -->
+        <div id="leaderboard-page" class="page">
+            <h2>Top Miners</h2>
+            <ul id="leaderboard-list"></ul>
+        </div>
+
+        <!-- Navigation -->
+        <nav class="bottom-nav">
+            <button data-page="dashboard">Mine</button>
+            <button data-page="referral-page">Referrals</button>
+            <button data-page="withdraw-page">Withdraw</button>
+            <button data-page="leaderboard-page">Leaders</button>
+        </nav>
+    </div>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,253 @@
+:root {
+    --bg-color: #1a1a2e;
+    --primary-color: #16213e;
+    --secondary-color: #0f3460;
+    --accent-color: #e94560;
+    --text-color: #ffffff;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    margin: 0;
+    padding: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+}
+
+#app-container {
+    width: 100%;
+    max-width: 400px;
+    padding-bottom: 60px; /* Space for nav */
+}
+
+.page { display: none; }
+.page.active { display: block; }
+
+.header, .mining-section, .daily-bonus {
+    text-align: center;
+    padding: 20px;
+}
+
+#balance-display {
+    font-size: 2.5em;
+    color: var(--accent-color);
+    margin: 10px 0;
+}
+
+#mine-button {
+    background-color: var(--accent-color);
+    color: var(--text-color);
+    border: none;
+    border-radius: 50%;
+    width: 150px;
+    height: 150px;
+    font-size: 1.2em;
+    cursor: pointer;
+    box-shadow: 0 0 20px var(--accent-color);
+    transition: transform 0.1s ease;
+}
+#mine-button:active {
+    transform: scale(0.95);
+}
+
+.bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background-color: var(--secondary-color);
+    display: flex;
+    justify-content: space-around;
+    padding: 10px 0;
+}
+
+.bottom-nav button {
+    background: none;
+    border: none;
+    color: var(--text-color);
+    cursor: pointer;
+    font-size: 1em;
+}
+
+input, button {
+    width: 80%;
+    padding: 10px;
+    margin: 10px auto;
+    display: block;
+    border-radius: 5px;
+    border: 1px solid var(--primary-color);
+    background-color: var(--primary-color);
+    color: var(--text-color);
+}
+
+button[type="submit"], #daily-bonus-button {
+    background-color: var(--accent-color);
+    cursor: pointer;
+}
+
+#referral-link {
+    text-align: center;
+}
+
+#leaderboard-list {
+    list-style: none;
+    padding: 0;
+}
+#leaderboard-list li {
+    background-color: var(--primary-color);
+    margin: 5px 10px;
+    padding: 10px;
+    border-radius: 5px;
+    display: flex;
+    justify-content: space-between;
+}```
+
+### **6. Mini App - `public/script.js`**
+
+This JavaScript file handles the client-side logic and API interactions.
+
+```javascript
+document.addEventListener('DOMContentLoaded', () => {
+    const tg = window.Telegram.WebApp;
+    tg.expand();
+
+    const pages = document.querySelectorAll('.page');
+    const navButtons = document.querySelectorAll('.bottom-nav button');
+
+    const userData = tg.initDataUnsafe.user;
+    const userId = userData.id.toString();
+    const botUsername = "BNB_ern_bot"; // Your bot's username
+
+    let userBalance = 0;
+
+    // --- PAGE NAVIGATION ---
+    function showPage(pageId) {
+        pages.forEach(page => {
+            page.classList.toggle('active', page.id === pageId);
+        });
+        if (pageId === 'leaderboard-page') fetchLeaderboard();
+    }
+
+    navButtons.forEach(button => {
+        button.addEventListener('click', () => {
+            const pageId = button.getAttribute('data-page');
+            showPage(pageId);
+        });
+    });
+
+    // --- API CALLS ---
+    const API_BASE_URL = ''; // The backend is on the same domain
+
+    async function fetchUserData() {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/user/${userId}`);
+            if (!response.ok) throw new Error('Failed to fetch user data');
+            const data = await response.json();
+            updateDashboard(data);
+        } catch (error) {
+            console.error(error);
+        }
+    }
+
+    async function fetchLeaderboard() {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/leaderboard`);
+            const leaderboardData = await response.json();
+            const list = document.getElementById('leaderboard-list');
+            list.innerHTML = '';
+            leaderboardData.forEach(user => {
+                const item = document.createElement('li');
+                item.innerHTML = `<span>${user.username}</span><span>${user.diamonds} 💎</span>`;
+                list.appendChild(item);
+            });
+        } catch (error) {
+            console.error('Failed to fetch leaderboard:', error);
+        }
+    }
+
+
+    // --- UI UPDATES ---
+    function updateDashboard(data) {
+        userBalance = data.diamonds;
+        document.getElementById('username-display').textContent = `Welcome, ${data.username}!`;
+        document.getElementById('balance-display').textContent = `${data.diamonds} 💎`;
+        document.getElementById('referral-link').value = `https://t.me/${botUsername}?start=${userId}`;
+        document.getElementById('referral-count').textContent = data.referrals;
+    }
+
+    // --- EVENT LISTENERS ---
+    document.getElementById('mine-button').addEventListener('click', () => {
+        userBalance++;
+        document.getElementById('balance-display').textContent = `${userBalance} 💎`;
+
+        // Send a batch of taps to the server instead of one by one
+        // This is a simple implementation. A better one would use a counter and send updates periodically.
+        fetch(`${API_BASE_URL}/api/mine`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId, taps: 1 }),
+        });
+    });
+
+    document.getElementById('daily-bonus-button').addEventListener('click', async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/claim_bonus`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ userId }),
+            });
+            const result = await response.json();
+            if (response.ok) {
+                alert('Bonus of 50 diamonds claimed!');
+                fetchUserData(); // Refresh data
+            } else {
+                alert(result.message || 'Could not claim bonus.');
+            }
+        } catch (error) {
+            console.error('Failed to claim bonus:', error);
+        }
+    });
+
+    document.getElementById('withdraw-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const wallet = document.getElementById('usdt-address').value;
+        const amount = parseInt(document.getElementById('withdraw-amount').value, 10);
+
+        if (amount > userBalance) {
+            alert('Insufficient balance.');
+            return;
+        }
+
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/withdraw`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ userId, amount, wallet }),
+            });
+            if (response.ok) {
+                alert('Withdrawal request submitted!');
+                fetchUserData(); // Refresh data
+                showPage('dashboard');
+            } else {
+                alert('Failed to submit request.');
+            }
+        } catch (error) {
+            console.error('Withdrawal error:', error);
+        }
+    });
+
+    document.getElementById('copy-link-button').addEventListener('click', () => {
+        const linkInput = document.getElementById('referral-link');
+        linkInput.select();
+        document.execCommand('copy');
+        alert('Referral link copied!');
+    });
+
+
+    // --- INITIAL LOAD ---
+    fetchUserData();
+});
